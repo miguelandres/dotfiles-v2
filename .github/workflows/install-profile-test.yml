@@ -42,6 +42,8 @@ jobs:
           brew tap miguelandres/homebrew-tap
           brew trust miguelandres/tap
           brew install dotfiles-rs
+      - name: Dry-run config ${{ matrix.target.name }}
+        run: dotfiles --log-level-filter debug apply-config --dry-run ${{ matrix.target.name }}.yaml
       - if: matrix.target.gh_env == 'macos-latest'
         name: Preinstall python
         run: |

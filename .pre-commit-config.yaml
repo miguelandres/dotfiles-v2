@@ -41,3 +41,20 @@ repos:
         types: [text]
         files: '(\.(sh|bash|zsh)$)|(^zsh/(zshrc|zshenv)$)|(^zsh/zshrc-imports/)'
         exclude: '(\.yaml$|p10k\.zsh$)'
+  - repo: local
+    hooks:
+      - id: dotfiles-dry-run
+        name: dotfiles apply-config --dry-run
+        language: system
+        pass_filenames: false
+        always_run: true
+        entry: >-
+          sh -c 'if [ "$(uname -s)" = "Darwin" ]; then
+            for cfg in mac-personal-migue.yaml mac-personal-mati.yaml mac-work.yaml; do
+              echo "Checking $cfg";
+              dotfiles apply-config --dry-run "$cfg" || exit 1;
+            done;
+          else
+            echo "Checking linux.yaml";
+            dotfiles apply-config --dry-run linux.yaml;
+          fi'
