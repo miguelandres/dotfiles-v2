@@ -15,6 +15,7 @@ steps:
       - zsh/base.yaml
       - zsh/mac.yaml
       - git/mati.yaml
+      - ghostty/ghostty.yaml
       - tmux/tmux.yaml
       - vim/vim.yaml
       - mac/personal.yaml

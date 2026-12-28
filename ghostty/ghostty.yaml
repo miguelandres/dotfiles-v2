@@ -1,0 +1,12 @@
+defaults:
+  create:
+    create_parent_dirs: true
+  link:
+    force: true
+    relink: true
+
+steps:
+  - create:
+      - ~/.config/ghostty
+  - link:
+      - ~/.config/ghostty/config.ghostty: config.ghostty

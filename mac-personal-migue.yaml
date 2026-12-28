@@ -17,6 +17,7 @@ steps:
       - zsh/mac.yaml
       - zsh/docker.yaml
       - git/personal.yaml
+      - ghostty/ghostty.yaml
       - jj/jj.yaml
       - nvim/nvim.yaml
       - tmux/tmux.yaml

@@ -118,6 +118,7 @@ steps:
         - google-gemini
         - firefox
         - font-meslo-lg-nerd-font
+        - ghostty
         - iterm2
         - obsidian
         # Communication
