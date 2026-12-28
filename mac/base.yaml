@@ -58,7 +58,6 @@ steps:
         - zsh-completions
         - zsh-syntax-highlighting
         # Programming languages & Tools
-        - angular-cli
         - buildifier
         - cargo-binstall
         - go
@@ -98,14 +97,12 @@ steps:
         # Other stuff
         - dezoomify-rs
         - exiftool
-        - kubernetes-cli
         - graphviz
         - typst
         - typstyle
       cask:
         # Programming stuff
         - antigravity
-        - antigravity-ide
         - antigravity-cli
         - github
         - visual-studio-code

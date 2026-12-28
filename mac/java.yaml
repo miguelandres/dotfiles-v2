@@ -19,8 +19,6 @@ steps:
         - temurin@21
   - brew:
       # This is a separate brew directive so that java has been installed above
-      tap:
-        - spotify/public
       formula:
         # Programming languages & Tools
         # - bazel has been moved to bazelisk on mac and bazel on linux
@@ -30,7 +28,6 @@ steps:
         - ktlint
         - sbt
         - scala
-        - scio
   - exec:
       - cmd: jenv add /Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home
         description: Add temurin21 to jenv
