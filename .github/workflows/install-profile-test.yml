@@ -11,7 +11,7 @@ env:
 
 jobs:
   apply-configs:
-    name: ${{ matrix.make.name }} (${{ matrix.target.name }})
+    name: ${{ matrix.target.name }}
     runs-on: ${{ matrix.target.gh_env }}
     strategy:
       fail-fast: false
