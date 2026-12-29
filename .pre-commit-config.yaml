@@ -40,7 +40,7 @@ repos:
       - id: shfmt
         types: [text]
         files: '(\.(sh|bash|zsh)$)|(^zsh/(zshrc|zshenv)$)|(^zsh/zshrc-imports/)'
-        exclude: '(\.yaml$|p10k\.zsh$)'
+        exclude: '(\.yaml$|p10k\.zsh$|^(linux|mac-personal-migue|mac-personal-mati|mac-work)\.sh$)'
   - repo: local
     hooks:
       - id: dotfiles-dry-run

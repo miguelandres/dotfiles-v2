@@ -1,0 +1,193 @@
+name: Generate shell scripts
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "linux.sh"
+      - "mac-personal-migue.sh"
+      - "mac-personal-mati.sh"
+      - "mac-work.sh"
+  workflow_dispatch:
+
+concurrency:
+  group: generate-scripts-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    name: Generate scripts (${{ matrix.os }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            runner: ubuntu-latest
+            asset_pattern: x86_64-unknown-linux-musl.tar.gz
+            configs: linux
+          - os: macos
+            runner: macos-latest
+            asset_pattern: macos-universal.tar.gz
+            configs: mac-personal-migue mac-personal-mati mac-work
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Download dotfiles-rs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download \
+            --repo miguelandres/dotfiles-rs \
+            --pattern "*${{ matrix.asset_pattern }}" \
+            --output /tmp/dotfiles.tar.gz
+          tar -xzf /tmp/dotfiles.tar.gz -C /tmp dotfiles
+          chmod +x /tmp/dotfiles
+          /tmp/dotfiles --version
+
+      - name: Generate and verify shell scripts
+        run: |
+          mkdir -p generated-out
+          workspace_pwd="$(pwd)"
+          workspace_real="$(pwd -P)"
+
+          for config in ${{ matrix.configs }}; do
+            echo "Generating ${config}.sh from ${config}.yaml"
+            /tmp/dotfiles generate-script "${config}.yaml" -o "${config}.sh"
+
+            for forbidden in "$workspace_pwd" "$workspace_real" "${GITHUB_WORKSPACE:-}"; do
+              if [ -n "$forbidden" ] && grep -Fq "$forbidden" "${config}.sh"; then
+                echo "Error: generated ${config}.sh contains full workspace path: $forbidden" >&2
+                exit 1
+              fi
+            done
+
+            sh -n "${config}.sh"
+            if command -v zsh >/dev/null 2>&1; then
+              zsh -n "${config}.sh"
+            fi
+
+            cp "${config}.sh" "generated-out/${config}.sh"
+          done
+
+      - name: Upload generated scripts
+        uses: actions/upload-artifact@v7
+        with:
+          name: generated-scripts-${{ matrix.os }}
+          path: generated-out/*.sh
+          retention-days: 1
+
+  test:
+    name: Test generated script (${{ matrix.target.name }})
+    needs: generate
+    runs-on: ${{ matrix.target.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - name: linux
+            os: linux
+            runner: ubuntu-latest
+          - name: mac-personal-migue
+            os: macos
+            runner: macos-latest
+          - name: mac-personal-mati
+            os: macos
+            runner: macos-latest
+          - name: mac-work
+            os: macos
+            runner: macos-latest
+
+    env:
+      HOMEBREW_NO_SANDBOX_LINUX: 1
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Download generated script
+        uses: actions/download-artifact@v8
+        with:
+          name: generated-scripts-${{ matrix.target.os }}
+          path: .
+
+      - name: Set up Homebrew
+        uses: Homebrew/actions/setup-homebrew@main
+
+      - if: matrix.target.runner == 'ubuntu-latest'
+        name: Install zsh
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zsh
+
+      - name: Install Oh My Zsh
+        run: |
+          RUNZSH=no CHSH=no sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
+
+      - if: matrix.target.runner == 'macos-latest'
+        name: Preinstall python and go
+        run: |
+          brew install python || echo "error installing python"
+          brew link --overwrite python
+
+          brew install go || echo "error installing go"
+          brew link --overwrite go
+
+      - name: Run generated script ${{ matrix.target.name }}.sh
+        env:
+          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
+        run: |
+          chmod +x "./${{ matrix.target.name }}.sh"
+          "./${{ matrix.target.name }}.sh"
+          echo "=========================================="
+          echo "Running ${{ matrix.target.name }}.sh again from /tmp to test idempotence"
+          echo "=========================================="
+          (cd /tmp && "$GITHUB_WORKSPACE/${{ matrix.target.name }}.sh")
+
+  commit:
+    name: Commit generated scripts
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Download generated scripts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: generated-scripts-*
+          merge-multiple: true
+          path: .
+
+      - name: Verify and commit generated scripts
+        run: |
+          scripts="linux.sh mac-personal-migue.sh mac-personal-mati.sh mac-work.sh"
+          for script in $scripts; do
+            test -f "$script"
+            chmod +x "$script"
+            sh -n "$script"
+            if command -v zsh >/dev/null 2>&1; then
+              zsh -n "$script"
+            fi
+          done
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add $scripts
+
+          if git diff --cached --quiet; then
+            echo "No changes to generated scripts."
+            exit 0
+          fi
+
+          git commit -m "chore: regenerate shell scripts [skip ci]"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
