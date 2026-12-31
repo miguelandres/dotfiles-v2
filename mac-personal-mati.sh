@@ -20,13 +20,31 @@ is_running_in_ci() {
 
 cd -- "$(dirname -- "$0")"
 # Subconfig: base.yaml
+printf '%s\n' 'Applying subconfig base.yaml'
 printf 'Running command: %s\n' 'curl -fsSL https://bun.sh/install | bash'
 zsh -c 'curl -fsSL https://bun.sh/install | bash'
 
 # Subconfig: mac/java.yaml
+printf '%s\n' 'Applying subconfig mac/java.yaml'
 cd mac
-brew install --cask --adopt temurin@11 temurin@17 temurin@21
-brew install google-java-format jenv kotlin ktlint sbt scala
+_installed_casks="$(brew list --cask -1 2>/dev/null || true)"
+_missing_casks=()
+for _cask in temurin@11 temurin@17 temurin@21; do
+  printf '%s\n' "$_installed_casks" | grep -qxF -- "${_cask##*/}" || brew list --cask "$_cask" >/dev/null 2>&1 || _missing_casks+=("$_cask")
+done
+if [ "${#_missing_casks[@]}" -gt 0 ]; then
+  printf 'Installing Homebrew casks: %s\n' "${_missing_casks[*]}"
+  brew install --cask --adopt "${_missing_casks[@]}"
+fi
+_installed_formulae="$(brew list --formula -1 2>/dev/null || true)"
+_missing_formulae=()
+for _formula in google-java-format jenv kotlin ktlint sbt scala; do
+  printf '%s\n' "$_installed_formulae" | grep -qxF -- "${_formula##*/}" || brew list --formula "$_formula" >/dev/null 2>&1 || _missing_formulae+=("$_formula")
+done
+if [ "${#_missing_formulae[@]}" -gt 0 ]; then
+  printf 'Installing Homebrew formulae: %s\n' "${_missing_formulae[*]}"
+  brew install "${_missing_formulae[@]}"
+fi
 if ! is_running_in_ci; then
   printf '%s\n' 'Add temurin21 to jenv'
   printf 'Running command: %s\n' 'jenv add /Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home'
@@ -49,14 +67,27 @@ if ! is_running_in_ci; then
 fi
 
 # Subconfig: mac/base.yaml
-mkdir -p "$HOME"/Library/LaunchAgents
+printf '%s\n' 'Applying subconfig mac/base.yaml'
+if [ ! -d "$HOME"/Library/LaunchAgents ]; then
+  printf '%s\n' 'Creating directory ~/Library/LaunchAgents'
+  mkdir -p "$HOME"/Library/LaunchAgents
+fi
 [ -e "$PWD"/sh.brew.update.plist ] || { printf 'Target %s does not exist\n' "$PWD"/sh.brew.update.plist >&2; exit 1; }
-rm -rf "$HOME"/Library/LaunchAgents/sh.brew.update.plist
-ln -s "$PWD"/sh.brew.update.plist "$HOME"/Library/LaunchAgents/sh.brew.update.plist
+if [ ! -L "$HOME"/Library/LaunchAgents/sh.brew.update.plist ] || [ "$(readlink "$HOME"/Library/LaunchAgents/sh.brew.update.plist)" != "$PWD"/sh.brew.update.plist ]; then
+  rm -rf "$HOME"/Library/LaunchAgents/sh.brew.update.plist
+  printf '%s\n' 'Creating symlink ~/Library/LaunchAgents/sh.brew.update.plist -> sh.brew.update.plist'
+  ln -s "$PWD"/sh.brew.update.plist "$HOME"/Library/LaunchAgents/sh.brew.update.plist
+fi
 [ -e "$PWD"/sh.brew.upgrade.plist ] || { printf 'Target %s does not exist\n' "$PWD"/sh.brew.upgrade.plist >&2; exit 1; }
-rm -rf "$HOME"/Library/LaunchAgents/sh.brew.upgrade.plist
-ln -s "$PWD"/sh.brew.upgrade.plist "$HOME"/Library/LaunchAgents/sh.brew.upgrade.plist
-mkdir -p "$HOME"/Library/Workflows/Services
+if [ ! -L "$HOME"/Library/LaunchAgents/sh.brew.upgrade.plist ] || [ "$(readlink "$HOME"/Library/LaunchAgents/sh.brew.upgrade.plist)" != "$PWD"/sh.brew.upgrade.plist ]; then
+  rm -rf "$HOME"/Library/LaunchAgents/sh.brew.upgrade.plist
+  printf '%s\n' 'Creating symlink ~/Library/LaunchAgents/sh.brew.upgrade.plist -> sh.brew.upgrade.plist'
+  ln -s "$PWD"/sh.brew.upgrade.plist "$HOME"/Library/LaunchAgents/sh.brew.upgrade.plist
+fi
+if [ ! -d "$HOME"/Library/Workflows/Services ]; then
+  printf '%s\n' 'Creating directory ~/Library/Workflows/Services'
+  mkdir -p "$HOME"/Library/Workflows/Services
+fi
 if ! is_running_in_ci; then
   printf '%s\n' 'Running the base macOS sensible defaults, shared across all configs'
   printf 'Running command: %s\n' ./defaults/base.sh
@@ -78,11 +109,37 @@ if ! is_running_in_ci; then
   printf 'Running command: %s\n' 'if ! command -v cargo >/dev/null 2>&1; then curl --proto '\''=https'\'' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y; . "$HOME/.cargo/env" && rustup toolchain install nightly; fi'
   zsh -c 'if ! command -v cargo >/dev/null 2>&1; then curl --proto '\''=https'\'' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y; . "$HOME/.cargo/env" && rustup toolchain install nightly; fi'
 fi
+printf '%s\n' 'Trusting Homebrew tap: dart-lang/dart'
 brew trust dart-lang/dart
+printf '%s\n' 'Tapping Homebrew tap: dart-lang/dart'
 brew tap dart-lang/dart
-brew install nvim vim git gh hub lazygit jj openssl fd fzf shfmt ripgrep tmux zsh zsh-autosuggestions zsh-completions zsh-syntax-highlighting buildifier cargo-binstall go gopls openssl pre-commit python3 pyenv pipx rbenv ruby typescript uv markdownlint-cli pylint yapf baobab hugo sass/sass/sass typst typstyle
-brew install bazelisk mas dockutil switchaudio-osx dezoomify-rs exiftool graphviz typst typstyle
-brew install --cask --adopt antigravity antigravity-cli github visual-studio-code textmate jordanbaird-ice google-chrome font-meslo-lg-nerd-font ghostty iterm2 font-meslo-lg-nerd-font font-roboto font-roboto-condensed font-roboto-flex font-roboto-mono font-roboto-serif font-roboto-slab font-roboto-mono-nerd-font font-roboto-mono-for-powerline font-source-sans-3 font-fontawesome
+_installed_formulae="$(brew list --formula -1 2>/dev/null || true)"
+_missing_formulae=()
+for _formula in nvim vim git gh hub lazygit jj openssl fd fzf shfmt ripgrep tmux zsh zsh-autosuggestions zsh-completions zsh-syntax-highlighting buildifier cargo-binstall go gopls openssl pre-commit python3 pyenv pipx rbenv ruby typescript uv markdownlint-cli pylint yapf baobab hugo sass/sass/sass typst typstyle; do
+  printf '%s\n' "$_installed_formulae" | grep -qxF -- "${_formula##*/}" || brew list --formula "$_formula" >/dev/null 2>&1 || _missing_formulae+=("$_formula")
+done
+if [ "${#_missing_formulae[@]}" -gt 0 ]; then
+  printf 'Installing Homebrew formulae: %s\n' "${_missing_formulae[*]}"
+  brew install "${_missing_formulae[@]}"
+fi
+_installed_formulae="$(brew list --formula -1 2>/dev/null || true)"
+_missing_formulae=()
+for _formula in bazelisk mas dockutil switchaudio-osx dezoomify-rs exiftool graphviz typst typstyle; do
+  printf '%s\n' "$_installed_formulae" | grep -qxF -- "${_formula##*/}" || brew list --formula "$_formula" >/dev/null 2>&1 || _missing_formulae+=("$_formula")
+done
+if [ "${#_missing_formulae[@]}" -gt 0 ]; then
+  printf 'Installing Homebrew formulae: %s\n' "${_missing_formulae[*]}"
+  brew install "${_missing_formulae[@]}"
+fi
+_installed_casks="$(brew list --cask -1 2>/dev/null || true)"
+_missing_casks=()
+for _cask in antigravity antigravity-cli github visual-studio-code textmate jordanbaird-ice google-chrome font-meslo-lg-nerd-font ghostty iterm2 font-meslo-lg-nerd-font font-roboto font-roboto-condensed font-roboto-flex font-roboto-mono font-roboto-serif font-roboto-slab font-roboto-mono-nerd-font font-roboto-mono-for-powerline font-source-sans-3 font-fontawesome; do
+  printf '%s\n' "$_installed_casks" | grep -qxF -- "${_cask##*/}" || brew list --cask "$_cask" >/dev/null 2>&1 || _missing_casks+=("$_cask")
+done
+if [ "${#_missing_casks[@]}" -gt 0 ]; then
+  printf 'Installing Homebrew casks: %s\n' "${_missing_casks[*]}"
+  brew install --cask --adopt "${_missing_casks[@]}"
+fi
 if ! is_running_in_ci; then
   printf '%s\n' 'Configuring iTerm2 and Terminal Preferences'
   printf 'Running command: %s\n' ./terminal_config.sh
@@ -90,92 +147,168 @@ if ! is_running_in_ci; then
 fi
 if ! is_running_in_ci; then
   # Mac App Store: Dashlane (517914548), Magnet (441258766), Tooth Fairy (1191449274), BetterSnapTool (417375580)
-  mas install 517914548 441258766 1191449274 417375580
+  _installed_mas="$(mas list 2>/dev/null | awk '{print $1}' || true)"
+  _missing_mas=()
+  _missing_mas_names=()
+  printf '%s\n' "$_installed_mas" | grep -qxF -- 517914548 || { _missing_mas+=(517914548); _missing_mas_names+=('Dashlane (517914548)'); }
+  printf '%s\n' "$_installed_mas" | grep -qxF -- 441258766 || { _missing_mas+=(441258766); _missing_mas_names+=('Magnet (441258766)'); }
+  printf '%s\n' "$_installed_mas" | grep -qxF -- 1191449274 || { _missing_mas+=(1191449274); _missing_mas_names+=('Tooth Fairy (1191449274)'); }
+  printf '%s\n' "$_installed_mas" | grep -qxF -- 417375580 || { _missing_mas+=(417375580); _missing_mas_names+=('BetterSnapTool (417375580)'); }
+  if [ "${#_missing_mas[@]}" -gt 0 ]; then
+    printf 'Installing from Mac App Store: %s\n' "${_missing_mas_names[*]}"
+    mas install "${_missing_mas[@]}"
+  fi
 fi
 
 # Subconfig: zsh/base.yaml
+printf '%s\n' 'Applying subconfig zsh/base.yaml'
 cd ../zsh
-mkdir -p "$HOME"/.oh-my-zsh/custom/plugins
-mkdir -p "$HOME"/.oh-my-zsh/custom/themes
+if [ ! -d "$HOME"/.oh-my-zsh/custom/plugins ]; then
+  printf '%s\n' 'Creating directory ~/.oh-my-zsh/custom/plugins'
+  mkdir -p "$HOME"/.oh-my-zsh/custom/plugins
+fi
+if [ ! -d "$HOME"/.oh-my-zsh/custom/themes ]; then
+  printf '%s\n' 'Creating directory ~/.oh-my-zsh/custom/themes'
+  mkdir -p "$HOME"/.oh-my-zsh/custom/themes
+fi
 printf '%s\n' 'Cloning alias-tips for oh-my-zsh'
 printf 'Running command: %s\n' '[ -d ~/.oh-my-zsh/custom/plugins/alias-tips ] || git clone https://github.com/djui/alias-tips.git ~/.oh-my-zsh/custom/plugins/alias-tips'
 zsh -c '[ -d ~/.oh-my-zsh/custom/plugins/alias-tips ] || git clone https://github.com/djui/alias-tips.git ~/.oh-my-zsh/custom/plugins/alias-tips'
+printf '%s\n' 'Cloning p10k-jj-status for oh-my-zsh'
+printf 'Running command: %s\n' '[ -d ~/.oh-my-zsh/custom/plugins/p10k-jj-status ] || git clone https://github.com/xs5871/p10k-jj-status.git ~/.oh-my-zsh/custom/plugins/p10k-jj-status'
+zsh -c '[ -d ~/.oh-my-zsh/custom/plugins/p10k-jj-status ] || git clone https://github.com/xs5871/p10k-jj-status.git ~/.oh-my-zsh/custom/plugins/p10k-jj-status'
 printf '%s\n' 'Cloning the powerlevel10k theme for oh-my-zsh'
 printf 'Running command: %s\n' '[ -d ~/.oh-my-zsh/custom/themes/powerlevel10k ] || git clone --depth=1 https://github.com/romkatv/powerlevel10k.git ~/.oh-my-zsh/custom/themes/powerlevel10k'
 zsh -c '[ -d ~/.oh-my-zsh/custom/themes/powerlevel10k ] || git clone --depth=1 https://github.com/romkatv/powerlevel10k.git ~/.oh-my-zsh/custom/themes/powerlevel10k'
 [ -e "$PWD"/custom/plugins/_bazel ] || { printf 'Target %s does not exist\n' "$PWD"/custom/plugins/_bazel >&2; exit 1; }
-mkdir -p "$HOME"/.oh-my-zsh/custom/plugins
-rm -rf "$HOME"/.oh-my-zsh/custom/plugins/_bazel
-ln -s "$PWD"/custom/plugins/_bazel "$HOME"/.oh-my-zsh/custom/plugins/_bazel
+if [ ! -L "$HOME"/.oh-my-zsh/custom/plugins/_bazel ] || [ "$(readlink "$HOME"/.oh-my-zsh/custom/plugins/_bazel)" != "$PWD"/custom/plugins/_bazel ]; then
+  mkdir -p "$HOME"/.oh-my-zsh/custom/plugins
+  rm -rf "$HOME"/.oh-my-zsh/custom/plugins/_bazel
+  printf '%s\n' 'Creating symlink ~/.oh-my-zsh/custom/plugins/_bazel -> custom/plugins/_bazel'
+  ln -s "$PWD"/custom/plugins/_bazel "$HOME"/.oh-my-zsh/custom/plugins/_bazel
+fi
 [ -e "$PWD"/zshrc ] || { printf 'Target %s does not exist\n' "$PWD"/zshrc >&2; exit 1; }
-mkdir -p "$HOME"
-rm -rf "$HOME"/.zshrc
-ln -s "$PWD"/zshrc "$HOME"/.zshrc
+if [ ! -L "$HOME"/.zshrc ] || [ "$(readlink "$HOME"/.zshrc)" != "$PWD"/zshrc ]; then
+  mkdir -p "$HOME"
+  rm -rf "$HOME"/.zshrc
+  printf '%s\n' 'Creating symlink ~/.zshrc -> zshrc'
+  ln -s "$PWD"/zshrc "$HOME"/.zshrc
+fi
 [ -e "$PWD"/zshenv ] || { printf 'Target %s does not exist\n' "$PWD"/zshenv >&2; exit 1; }
-mkdir -p "$HOME"
-rm -rf "$HOME"/.zshenv
-ln -s "$PWD"/zshenv "$HOME"/.zshenv
+if [ ! -L "$HOME"/.zshenv ] || [ "$(readlink "$HOME"/.zshenv)" != "$PWD"/zshenv ]; then
+  mkdir -p "$HOME"
+  rm -rf "$HOME"/.zshenv
+  printf '%s\n' 'Creating symlink ~/.zshenv -> zshenv'
+  ln -s "$PWD"/zshenv "$HOME"/.zshenv
+fi
 [ -e "$PWD"/zshrc-imports/aliases ] || { printf 'Target %s does not exist\n' "$PWD"/zshrc-imports/aliases >&2; exit 1; }
-mkdir -p "$HOME"/.zshrc-imports
-rm -rf "$HOME"/.zshrc-imports/.aliases
-ln -s "$PWD"/zshrc-imports/aliases "$HOME"/.zshrc-imports/.aliases
+if [ ! -L "$HOME"/.zshrc-imports/.aliases ] || [ "$(readlink "$HOME"/.zshrc-imports/.aliases)" != "$PWD"/zshrc-imports/aliases ]; then
+  mkdir -p "$HOME"/.zshrc-imports
+  rm -rf "$HOME"/.zshrc-imports/.aliases
+  printf '%s\n' 'Creating symlink ~/.zshrc-imports/.aliases -> zshrc-imports/aliases'
+  ln -s "$PWD"/zshrc-imports/aliases "$HOME"/.zshrc-imports/.aliases
+fi
 [ -e "$PWD"/p10k.zsh ] || { printf 'Target %s does not exist\n' "$PWD"/p10k.zsh >&2; exit 1; }
-mkdir -p "$HOME"
-rm -rf "$HOME"/.p10k.zsh
-ln -s "$PWD"/p10k.zsh "$HOME"/.p10k.zsh
+if [ ! -L "$HOME"/.p10k.zsh ] || [ "$(readlink "$HOME"/.p10k.zsh)" != "$PWD"/p10k.zsh ]; then
+  mkdir -p "$HOME"
+  rm -rf "$HOME"/.p10k.zsh
+  printf '%s\n' 'Creating symlink ~/.p10k.zsh -> p10k.zsh'
+  ln -s "$PWD"/p10k.zsh "$HOME"/.p10k.zsh
+fi
 
 # Subconfig: zsh/mac.yaml
+printf '%s\n' 'Applying subconfig zsh/mac.yaml'
 [ -e "$PWD"/zshrc-imports/zshrc-mac ] || { printf 'Target %s does not exist\n' "$PWD"/zshrc-imports/zshrc-mac >&2; exit 1; }
-mkdir -p "$HOME"/.zshrc-imports
-rm -rf "$HOME"/.zshrc-imports/.zshrc-mac
-ln -s "$PWD"/zshrc-imports/zshrc-mac "$HOME"/.zshrc-imports/.zshrc-mac
+if [ ! -L "$HOME"/.zshrc-imports/.zshrc-mac ] || [ "$(readlink "$HOME"/.zshrc-imports/.zshrc-mac)" != "$PWD"/zshrc-imports/zshrc-mac ]; then
+  mkdir -p "$HOME"/.zshrc-imports
+  rm -rf "$HOME"/.zshrc-imports/.zshrc-mac
+  printf '%s\n' 'Creating symlink ~/.zshrc-imports/.zshrc-mac -> zshrc-imports/zshrc-mac'
+  ln -s "$PWD"/zshrc-imports/zshrc-mac "$HOME"/.zshrc-imports/.zshrc-mac
+fi
 [ -e "$PWD"/zshrc-imports/aliases-mac ] || { printf 'Target %s does not exist\n' "$PWD"/zshrc-imports/aliases-mac >&2; exit 1; }
-mkdir -p "$HOME"/.zshrc-imports
-rm -rf "$HOME"/.zshrc-imports/.aliases-mac
-ln -s "$PWD"/zshrc-imports/aliases-mac "$HOME"/.zshrc-imports/.aliases-mac
+if [ ! -L "$HOME"/.zshrc-imports/.aliases-mac ] || [ "$(readlink "$HOME"/.zshrc-imports/.aliases-mac)" != "$PWD"/zshrc-imports/aliases-mac ]; then
+  mkdir -p "$HOME"/.zshrc-imports
+  rm -rf "$HOME"/.zshrc-imports/.aliases-mac
+  printf '%s\n' 'Creating symlink ~/.zshrc-imports/.aliases-mac -> zshrc-imports/aliases-mac'
+  ln -s "$PWD"/zshrc-imports/aliases-mac "$HOME"/.zshrc-imports/.aliases-mac
+fi
 [ -e "$PWD"/zshrc-imports/plugins/mac ] || { printf 'Target %s does not exist\n' "$PWD"/zshrc-imports/plugins/mac >&2; exit 1; }
-mkdir -p "$HOME"/.zshrc-imports/plugins
-rm -rf "$HOME"/.zshrc-imports/plugins/mac
-ln -s "$PWD"/zshrc-imports/plugins/mac "$HOME"/.zshrc-imports/plugins/mac
+if [ ! -L "$HOME"/.zshrc-imports/plugins/mac ] || [ "$(readlink "$HOME"/.zshrc-imports/plugins/mac)" != "$PWD"/zshrc-imports/plugins/mac ]; then
+  mkdir -p "$HOME"/.zshrc-imports/plugins
+  rm -rf "$HOME"/.zshrc-imports/plugins/mac
+  printf '%s\n' 'Creating symlink ~/.zshrc-imports/plugins/mac -> zshrc-imports/plugins/mac'
+  ln -s "$PWD"/zshrc-imports/plugins/mac "$HOME"/.zshrc-imports/plugins/mac
+fi
 
 # Subconfig: git/mati.yaml
+printf '%s\n' 'Applying subconfig git/mati.yaml'
 cd ../git
 [ -e "$PWD"/gitconfig-mati ] || { printf 'Target %s does not exist\n' "$PWD"/gitconfig-mati >&2; exit 1; }
-rm -rf "$HOME"/.gitconfig
-ln -s "$PWD"/gitconfig-mati "$HOME"/.gitconfig
+if [ ! -L "$HOME"/.gitconfig ] || [ "$(readlink "$HOME"/.gitconfig)" != "$PWD"/gitconfig-mati ]; then
+  rm -rf "$HOME"/.gitconfig
+  printf '%s\n' 'Creating symlink ~/.gitconfig -> gitconfig-mati'
+  ln -s "$PWD"/gitconfig-mati "$HOME"/.gitconfig
+fi
 [ -e "$PWD"/gitignore_global ] || { printf 'Target %s does not exist\n' "$PWD"/gitignore_global >&2; exit 1; }
-rm -rf "$HOME"/.gitignore_global
-ln -s "$PWD"/gitignore_global "$HOME"/.gitignore_global
+if [ ! -L "$HOME"/.gitignore_global ] || [ "$(readlink "$HOME"/.gitignore_global)" != "$PWD"/gitignore_global ]; then
+  rm -rf "$HOME"/.gitignore_global
+  printf '%s\n' 'Creating symlink ~/.gitignore_global -> gitignore_global'
+  ln -s "$PWD"/gitignore_global "$HOME"/.gitignore_global
+fi
 
 # Subconfig: ghostty/ghostty.yaml
+printf '%s\n' 'Applying subconfig ghostty/ghostty.yaml'
 cd ../ghostty
-mkdir -p "$HOME"/.config/ghostty
+if [ ! -d "$HOME"/.config/ghostty ]; then
+  printf '%s\n' 'Creating directory ~/.config/ghostty'
+  mkdir -p "$HOME"/.config/ghostty
+fi
 [ -e "$PWD"/config.ghostty ] || { printf 'Target %s does not exist\n' "$PWD"/config.ghostty >&2; exit 1; }
-rm -rf "$HOME"/.config/ghostty/config.ghostty
-ln -s "$PWD"/config.ghostty "$HOME"/.config/ghostty/config.ghostty
+if [ ! -L "$HOME"/.config/ghostty/config.ghostty ] || [ "$(readlink "$HOME"/.config/ghostty/config.ghostty)" != "$PWD"/config.ghostty ]; then
+  rm -rf "$HOME"/.config/ghostty/config.ghostty
+  printf '%s\n' 'Creating symlink ~/.config/ghostty/config.ghostty -> config.ghostty'
+  ln -s "$PWD"/config.ghostty "$HOME"/.config/ghostty/config.ghostty
+fi
 
 # Subconfig: tmux/tmux.yaml
+printf '%s\n' 'Applying subconfig tmux/tmux.yaml'
 cd ../tmux
-mkdir -p "$HOME"/.tmux/plugins
+if [ ! -d "$HOME"/.tmux/plugins ]; then
+  printf '%s\n' 'Creating directory ~/.tmux/plugins'
+  mkdir -p "$HOME"/.tmux/plugins
+fi
 [ -e "$PWD"/tmux.conf ] || { printf 'Target %s does not exist\n' "$PWD"/tmux.conf >&2; exit 1; }
-mkdir -p "$HOME"
-rm -rf "$HOME"/.tmux.conf
-ln -s "$PWD"/tmux.conf "$HOME"/.tmux.conf
+if [ ! -L "$HOME"/.tmux.conf ] || [ "$(readlink "$HOME"/.tmux.conf)" != "$PWD"/tmux.conf ]; then
+  mkdir -p "$HOME"
+  rm -rf "$HOME"/.tmux.conf
+  printf '%s\n' 'Creating symlink ~/.tmux.conf -> tmux.conf'
+  ln -s "$PWD"/tmux.conf "$HOME"/.tmux.conf
+fi
 printf '%s\n' 'Cloning tpm, tmux plugin manager'
 printf 'Running command: %s\n' '[ -d ~/.tmux/plugins/tpm ] || git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm'
 zsh -c '[ -d ~/.tmux/plugins/tpm ] || git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm'
 
 # Subconfig: vim/vim.yaml
+printf '%s\n' 'Applying subconfig vim/vim.yaml'
 cd ../vim
-mkdir -p "$HOME"/.vim/bundle
+if [ ! -d "$HOME"/.vim/bundle ]; then
+  printf '%s\n' 'Creating directory ~/.vim/bundle'
+  mkdir -p "$HOME"/.vim/bundle
+fi
 [ -e "$PWD"/vimrc ] || { printf 'Target %s does not exist\n' "$PWD"/vimrc >&2; exit 1; }
-mkdir -p "$HOME"
-rm -rf "$HOME"/.vimrc
-ln -s "$PWD"/vimrc "$HOME"/.vimrc
+if [ ! -L "$HOME"/.vimrc ] || [ "$(readlink "$HOME"/.vimrc)" != "$PWD"/vimrc ]; then
+  mkdir -p "$HOME"
+  rm -rf "$HOME"/.vimrc
+  printf '%s\n' 'Creating symlink ~/.vimrc -> vimrc'
+  ln -s "$PWD"/vimrc "$HOME"/.vimrc
+fi
 [ -e "$PWD"/after/ftplugin ] || { printf 'Target %s does not exist\n' "$PWD"/after/ftplugin >&2; exit 1; }
-mkdir -p "$HOME"/.vim/after
-rm -rf "$HOME"/.vim/after/ftplugin
-ln -s "$PWD"/after/ftplugin "$HOME"/.vim/after/ftplugin
+if [ ! -L "$HOME"/.vim/after/ftplugin ] || [ "$(readlink "$HOME"/.vim/after/ftplugin)" != "$PWD"/after/ftplugin ]; then
+  mkdir -p "$HOME"/.vim/after
+  rm -rf "$HOME"/.vim/after/ftplugin
+  printf '%s\n' 'Creating symlink ~/.vim/after/ftplugin -> after/ftplugin'
+  ln -s "$PWD"/after/ftplugin "$HOME"/.vim/after/ftplugin
+fi
 printf '%s\n' 'Cloning Vundle for Vim plugin management'
 printf 'Running command: %s\n' '[ -d ~/.vim/bundle/Vundle.vim ] || git clone https://github.com/VundleVim/Vundle.vim.git ~/.vim/bundle/Vundle.vim'
 zsh -c '[ -d ~/.vim/bundle/Vundle.vim ] || git clone https://github.com/VundleVim/Vundle.vim.git ~/.vim/bundle/Vundle.vim'
@@ -187,21 +320,67 @@ printf 'Running command: %s\n' '(vim -s install.vimscript || vim -s install.vims
 zsh -c '(vim -s install.vimscript || vim -s install.vimscript || echo "I give up, scripting vim installs is a pain in the ass.")'
 
 # Subconfig: mac/personal.yaml
+printf '%s\n' 'Applying subconfig mac/personal.yaml'
 cd ../mac
-brew install yt-dlp aria2 ffmpeg libdvdcss
-brew install --cask --adopt intellij-idea obs google-drive google-gemini firefox raycast obsidian discord signal netnewswire steam vlc grandperspective omnidisksweeper affinity plex
+_installed_formulae="$(brew list --formula -1 2>/dev/null || true)"
+_missing_formulae=()
+for _formula in yt-dlp aria2 ffmpeg libdvdcss; do
+  printf '%s\n' "$_installed_formulae" | grep -qxF -- "${_formula##*/}" || brew list --formula "$_formula" >/dev/null 2>&1 || _missing_formulae+=("$_formula")
+done
+if [ "${#_missing_formulae[@]}" -gt 0 ]; then
+  printf 'Installing Homebrew formulae: %s\n' "${_missing_formulae[*]}"
+  brew install "${_missing_formulae[@]}"
+fi
+_installed_casks="$(brew list --cask -1 2>/dev/null || true)"
+_missing_casks=()
+for _cask in intellij-idea obs google-drive google-gemini firefox raycast obsidian discord signal netnewswire steam vlc grandperspective omnidisksweeper affinity plex; do
+  printf '%s\n' "$_installed_casks" | grep -qxF -- "${_cask##*/}" || brew list --cask "$_cask" >/dev/null 2>&1 || _missing_casks+=("$_cask")
+done
+if [ "${#_missing_casks[@]}" -gt 0 ]; then
+  printf 'Installing Homebrew casks: %s\n' "${_missing_casks[*]}"
+  brew install --cask --adopt "${_missing_casks[@]}"
+fi
 if ! is_running_in_ci; then
   # Mac App Store: Flighty (1358823008), Kindle (302584613), GoodNotes (1444383602), Things (904280696), Wechat (836500024), KakaoTalk (869223134), LINE (539883307), Telegram (747648890), WhatsApp (310633997), Hush (1544743900), Darkroom (953286746), Excel (462058435), Word (462054704), Compressor (424390742), Final Cut Pro (424389933), Logic Pro (634148309)
-  mas install 1358823008 302584613 1444383602 904280696 836500024 869223134 539883307 747648890 310633997 1544743900 953286746 462058435 462054704 424390742 424389933 634148309
+  _installed_mas="$(mas list 2>/dev/null | awk '{print $1}' || true)"
+  _missing_mas=()
+  _missing_mas_names=()
+  printf '%s\n' "$_installed_mas" | grep -qxF -- 1358823008 || { _missing_mas+=(1358823008); _missing_mas_names+=('Flighty (1358823008)'); }
+  printf '%s\n' "$_installed_mas" | grep -qxF -- 302584613 || { _missing_mas+=(302584613); _missing_mas_names+=('Kindle (302584613)'); }
+  printf '%s\n' "$_installed_mas" | grep -qxF -- 1444383602 || { _missing_mas+=(1444383602); _missing_mas_names+=('GoodNotes (1444383602)'); }
+  printf '%s\n' "$_installed_mas" | grep -qxF -- 904280696 || { _missing_mas+=(904280696); _missing_mas_names+=('Things (904280696)'); }
+  printf '%s\n' "$_installed_mas" | grep -qxF -- 836500024 || { _missing_mas+=(836500024); _missing_mas_names+=('Wechat (836500024)'); }
+  printf '%s\n' "$_installed_mas" | grep -qxF -- 869223134 || { _missing_mas+=(869223134); _missing_mas_names+=('KakaoTalk (869223134)'); }
+  printf '%s\n' "$_installed_mas" | grep -qxF -- 539883307 || { _missing_mas+=(539883307); _missing_mas_names+=('LINE (539883307)'); }
+  printf '%s\n' "$_installed_mas" | grep -qxF -- 747648890 || { _missing_mas+=(747648890); _missing_mas_names+=('Telegram (747648890)'); }
+  printf '%s\n' "$_installed_mas" | grep -qxF -- 310633997 || { _missing_mas+=(310633997); _missing_mas_names+=('WhatsApp (310633997)'); }
+  printf '%s\n' "$_installed_mas" | grep -qxF -- 1544743900 || { _missing_mas+=(1544743900); _missing_mas_names+=('Hush (1544743900)'); }
+  printf '%s\n' "$_installed_mas" | grep -qxF -- 953286746 || { _missing_mas+=(953286746); _missing_mas_names+=('Darkroom (953286746)'); }
+  printf '%s\n' "$_installed_mas" | grep -qxF -- 462058435 || { _missing_mas+=(462058435); _missing_mas_names+=('Excel (462058435)'); }
+  printf '%s\n' "$_installed_mas" | grep -qxF -- 462054704 || { _missing_mas+=(462054704); _missing_mas_names+=('Word (462054704)'); }
+  printf '%s\n' "$_installed_mas" | grep -qxF -- 424390742 || { _missing_mas+=(424390742); _missing_mas_names+=('Compressor (424390742)'); }
+  printf '%s\n' "$_installed_mas" | grep -qxF -- 424389933 || { _missing_mas+=(424389933); _missing_mas_names+=('Final Cut Pro (424389933)'); }
+  printf '%s\n' "$_installed_mas" | grep -qxF -- 634148309 || { _missing_mas+=(634148309); _missing_mas_names+=('Logic Pro (634148309)'); }
+  if [ "${#_missing_mas[@]}" -gt 0 ]; then
+    printf 'Installing from Mac App Store: %s\n' "${_missing_mas_names[*]}"
+    mas install "${_missing_mas[@]}"
+  fi
 fi
 
 # Subconfig: nvim/nvim.yaml
+printf '%s\n' 'Applying subconfig nvim/nvim.yaml'
 cd ../nvim
-mkdir -p "$HOME"/.vim/bundle
+if [ ! -d "$HOME"/.vim/bundle ]; then
+  printf '%s\n' 'Creating directory ~/.vim/bundle'
+  mkdir -p "$HOME"/.vim/bundle
+fi
 [ -e "$PWD"/config ] || { printf 'Target %s does not exist\n' "$PWD"/config >&2; exit 1; }
-mkdir -p "$HOME"/.config
-rm -rf "$HOME"/.config/nvim
-ln -s "$PWD"/config "$HOME"/.config/nvim
+if [ ! -L "$HOME"/.config/nvim ] || [ "$(readlink "$HOME"/.config/nvim)" != "$PWD"/config ]; then
+  mkdir -p "$HOME"/.config
+  rm -rf "$HOME"/.config/nvim
+  printf '%s\n' 'Creating symlink ~/.config/nvim -> config'
+  ln -s "$PWD"/config "$HOME"/.config/nvim
+fi
 cd ..
 if ! is_running_in_ci; then
   printf '%s\n' 'Running Mati'\''s specific default configs'
