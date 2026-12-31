@@ -116,9 +116,9 @@ if ! is_running_in_ci; then
   zsh -c ./docker-install.sh
 fi
 if ! is_running_in_ci; then
-  _installed_packages="$(dpkg-query -W -f='${Package}\t${Status}\n' docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin dbus-user-session fzf git gh hub tmux vim zsh zsh-autosuggestions zsh-syntax-highlighting default-jdk kotlin pre-commit python3 ruby scala uidmap libpcre3-dev libev4 cifs-utils 2>/dev/null | awk -F '\t' '$2 == "install ok installed" {print $1}' || true)"
+  _installed_packages="$(dpkg-query -W -f='${Package}\t${Status}\n' docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin dbus-user-session default-jdk kotlin pre-commit python3 ruby scala uidmap libpcre3-dev libev4 cifs-utils 2>/dev/null | awk -F '\t' '$2 == "install ok installed" {print $1}' || true)"
   _missing_packages=()
-  for _pkg in docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin dbus-user-session fzf git gh hub tmux vim zsh zsh-autosuggestions zsh-syntax-highlighting default-jdk kotlin pre-commit python3 ruby scala uidmap libpcre3-dev libev4 cifs-utils; do
+  for _pkg in docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin dbus-user-session default-jdk kotlin pre-commit python3 ruby scala uidmap libpcre3-dev libev4 cifs-utils; do
     printf '%s\n' "$_installed_packages" | grep -qxF -- "$_pkg" || _missing_packages+=("$_pkg")
   done
   if [ "${#_missing_packages[@]}" -gt 0 ]; then

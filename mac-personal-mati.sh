@@ -134,7 +134,7 @@ if ! brew tap 2>/dev/null | grep -qxFi -- dart-lang/dart; then
 fi
 _installed_formulae="$(brew list --formula -1 2>/dev/null || true)"
 _missing_formulae=()
-for _formula in nvim vim git gh hub lazygit jj openssl fd fzf shfmt ripgrep tmux zsh zsh-autosuggestions zsh-completions zsh-syntax-highlighting buildifier cargo-binstall go gopls openssl pre-commit python3 pyenv pipx rbenv ruby typescript uv markdownlint-cli pylint yapf baobab hugo sass/sass/sass typst typstyle; do
+for _formula in nvim vim git gh hub lazygit jj openssl fd fzf shfmt ripgrep tmux zsh zsh-autosuggestions zsh-completions zsh-syntax-highlighting buildifier cargo-binstall go gopls pre-commit python3 pyenv pipx typescript uv markdownlint-cli pylint yapf baobab hugo sass/sass/sass typst typstyle; do
   printf '%s\n' "$_installed_formulae" | grep -qxF -- "${_formula##*/}" || _missing_formulae+=("$_formula")
 done
 if [ "${#_missing_formulae[@]}" -gt 0 ]; then
@@ -143,7 +143,7 @@ if [ "${#_missing_formulae[@]}" -gt 0 ]; then
 fi
 _installed_formulae="$(brew list --formula -1 2>/dev/null || true)"
 _missing_formulae=()
-for _formula in bazelisk mas dockutil switchaudio-osx dezoomify-rs exiftool graphviz typst typstyle; do
+for _formula in bazelisk mas dockutil switchaudio-osx dezoomify-rs exiftool graphviz; do
   printf '%s\n' "$_installed_formulae" | grep -qxF -- "${_formula##*/}" || _missing_formulae+=("$_formula")
 done
 if [ "${#_missing_formulae[@]}" -gt 0 ]; then
@@ -152,7 +152,7 @@ if [ "${#_missing_formulae[@]}" -gt 0 ]; then
 fi
 _installed_casks="$(brew list --cask -1 2>/dev/null || true)"
 _missing_casks=()
-for _cask in antigravity antigravity-cli github visual-studio-code textmate jordanbaird-ice google-chrome font-meslo-lg-nerd-font ghostty iterm2 font-meslo-lg-nerd-font font-roboto font-roboto-condensed font-roboto-flex font-roboto-mono font-roboto-serif font-roboto-slab font-roboto-mono-nerd-font font-roboto-mono-for-powerline font-source-sans-3 font-fontawesome; do
+for _cask in antigravity antigravity-cli github visual-studio-code textmate jordanbaird-ice google-chrome font-meslo-lg-nerd-font ghostty font-roboto font-roboto-condensed font-roboto-flex font-roboto-mono font-roboto-serif font-roboto-slab font-roboto-mono-nerd-font font-roboto-mono-for-powerline font-source-sans-3 font-fontawesome; do
   printf '%s\n' "$_installed_casks" | grep -qxF -- "${_cask##*/}" || _missing_casks+=("$_cask")
 done
 if [ "${#_missing_casks[@]}" -gt 0 ]; then
@@ -160,7 +160,7 @@ if [ "${#_missing_casks[@]}" -gt 0 ]; then
   brew install --cask --adopt "${_missing_casks[@]}"
 fi
 if ! is_running_in_ci; then
-  log_step 'Configuring iTerm2 and Terminal Preferences'
+  log_step 'Configuring Terminal Preferences'
   log_step 'Running command: ./terminal_config.sh'
   zsh -c ./terminal_config.sh
 fi
