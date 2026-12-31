@@ -1,0 +1,132 @@
+name: Test generated shell scripts
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "linux.sh"
+      - "mac-personal-migue.sh"
+      - "mac-personal-mati.sh"
+      - "mac-work.sh"
+  workflow_dispatch:
+    inputs:
+      scripts:
+        description: "Space-separated list of scripts to test (leave empty to test all)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    name: Detect modified scripts
+    runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.changed.outputs.targets }}
+      has-targets: ${{ steps.changed.outputs.has-targets }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Determine scripts to test
+        id: changed
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_SCRIPTS: ${{ inputs.scripts }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+        run: |
+          all_scripts="linux.sh mac-personal-migue.sh mac-personal-mati.sh mac-work.sh"
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ -n "$INPUT_SCRIPTS" ]; then
+              changed="$INPUT_SCRIPTS"
+            else
+              changed="$all_scripts"
+            fi
+          elif [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+            changed="$(git diff --name-only "$BEFORE_SHA" "$AFTER_SHA" -- $all_scripts | tr '\n' ' ')"
+          else
+            changed="$all_scripts"
+          fi
+
+          echo "Candidate scripts: $changed"
+
+          targets="$(python3 - "$changed" <<'EOF'
+          import json
+          import os
+          import sys
+
+          catalog = {
+              "linux.sh": {"name": "linux", "runner": "ubuntu-latest"},
+              "mac-personal-migue.sh": {"name": "mac-personal-migue", "runner": "macos-latest"},
+              "mac-personal-mati.sh": {"name": "mac-personal-mati", "runner": "macos-latest"},
+              "mac-work.sh": {"name": "mac-work", "runner": "macos-latest"},
+          }
+
+          requested = sys.argv[1].split()
+          selected = []
+          seen = set()
+          for item in requested:
+              script = item if item.endswith(".sh") else f"{item}.sh"
+              if script in catalog and script not in seen and os.path.isfile(script):
+                  selected.append(catalog[script])
+                  seen.add(script)
+
+          print(json.dumps(selected))
+          EOF
+          )"
+
+          echo "Selected targets: $targets"
+          echo "targets=$targets" >> "$GITHUB_OUTPUT"
+          if [ "$targets" != "[]" ]; then
+            echo "has-targets=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has-targets=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  test:
+    name: Test generated script (${{ matrix.target.name }})
+    needs: detect
+    if: needs.detect.outputs.has-targets == 'true'
+    runs-on: ${{ matrix.target.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJson(needs.detect.outputs.targets) }}
+
+    env:
+      HOMEBREW_NO_SANDBOX_LINUX: 1
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Homebrew
+        uses: Homebrew/actions/setup-homebrew@main
+
+      - if: matrix.target.runner == 'ubuntu-latest'
+        name: Install zsh
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zsh
+
+      - name: Install Oh My Zsh
+        run: |
+          RUNZSH=no CHSH=no sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
+
+      - name: Run generated script ${{ matrix.target.name }}.sh
+        env:
+          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
+        run: |
+          chmod +x "./${{ matrix.target.name }}.sh"
+          zsh -n "./${{ matrix.target.name }}.sh"
+          "./${{ matrix.target.name }}.sh"
+          echo "=========================================="
+          echo "Running ${{ matrix.target.name }}.sh again to test idempotence"
+          echo "=========================================="
+          "./${{ matrix.target.name }}.sh"
