@@ -3,6 +3,22 @@
 # https://github.com/miguelandres/dotfiles-rs
 set -eu
 
+log_file() {
+  if [ -z "${NO_COLOR:-}" ] && { [ -t 1 ] || [ -n "${FORCE_COLOR:-}" ]; }; then
+    printf '\033[33m#### Entering file %s\033[0m\n' "$1"
+  else
+    printf '#### Entering file %s\n' "$1"
+  fi
+}
+
+log_step() {
+  if [ -z "${NO_COLOR:-}" ] && { [ -t 1 ] || [ -n "${FORCE_COLOR:-}" ]; }; then
+    printf '\033[32m====\033[0m %s \033[32m====\033[0m\n' "$1"
+  else
+    printf '==== %s ====\n' "$1"
+  fi
+}
+
 is_running_in_ci() {
   [ -n "${TF_BUILD+x}" ] || \
   [ -n "${BUILDKITE+x}" ] || \
@@ -19,45 +35,46 @@ is_running_in_ci() {
 }
 
 cd -- "$(dirname -- "$0")"
+log_file linux.yaml
 # Subconfig: base.yaml
-printf '%s\n' 'Applying subconfig base.yaml'
-printf 'Running command: %s\n' 'curl -fsSL https://bun.sh/install | bash'
+log_file base.yaml
+log_step 'Running command: curl -fsSL https://bun.sh/install | bash'
 zsh -c 'curl -fsSL https://bun.sh/install | bash'
 
 # Subconfig: github-keys.yaml
-printf '%s\n' 'Applying subconfig github-keys.yaml'
+log_file github-keys.yaml
 if ! is_running_in_ci; then
-  printf '%s\n' 'Creating SSH directory'
-  printf 'Running command: %s\n' 'mkdir -p ~/.ssh'
+  log_step 'Creating SSH directory'
+  log_step 'Running command: mkdir -p ~/.ssh'
   zsh -c 'mkdir -p ~/.ssh'
 fi
 if ! is_running_in_ci; then
-  printf '%s\n' 'Getting SSH keys from Github'
-  printf 'Running command: %s\n' 'curl https://github.com/miguelandres.keys > ~/.ssh/authorized_keys'
+  log_step 'Getting SSH keys from Github'
+  log_step 'Running command: curl https://github.com/miguelandres.keys > ~/.ssh/authorized_keys'
   zsh -c 'curl https://github.com/miguelandres.keys > ~/.ssh/authorized_keys'
 fi
 
 # Subconfig: linux/base.yaml
-printf '%s\n' 'Applying subconfig linux/base.yaml'
+log_file linux/base.yaml
 cd linux
 if ! is_running_in_ci; then
-  printf '%s\n' 'Update apt'
-  printf 'Running command: %s\n' 'sudo apt update'
+  log_step 'Update apt'
+  log_step 'Running command: sudo apt update'
   zsh -c 'sudo apt update'
 fi
 if ! is_running_in_ci; then
-  printf '%s\n' 'Install rustup'
-  printf 'Running command: %s\n' 'curl --proto '\''=https'\'' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- --default-toolchain none -y'
+  log_step 'Install rustup'
+  log_step 'Running command: curl --proto '\''=https'\'' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- --default-toolchain none -y'
   zsh -c 'curl --proto '\''=https'\'' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- --default-toolchain none -y'
 fi
 if ! is_running_in_ci; then
-  printf '%s\n' 'install rust nightly'
-  printf 'Running command: %s\n' '. "$HOME/.cargo/env"  && rustup toolchain install nightly'
+  log_step 'install rust nightly'
+  log_step 'Running command: . "$HOME/.cargo/env"  && rustup toolchain install nightly'
   zsh -c '. "$HOME/.cargo/env"  && rustup toolchain install nightly'
 fi
 if ! is_running_in_ci; then
-  printf '%s\n' 'Install cargo-binstall'
-  printf 'Running command: %s\n' 'curl -L --proto '\''=https'\'' --tlsv1.2 -sSf https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh | bash'
+  log_step 'Install cargo-binstall'
+  log_step 'Running command: curl -L --proto '\''=https'\'' --tlsv1.2 -sSf https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh | bash'
   zsh -c 'curl -L --proto '\''=https'\'' --tlsv1.2 -sSf https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh | bash'
 fi
 if ! is_running_in_ci; then
@@ -67,25 +84,25 @@ if ! is_running_in_ci; then
     printf '%s\n' "$_installed_packages" | grep -qxF -- "$_pkg" || _missing_packages+=("$_pkg")
   done
   if [ "${#_missing_packages[@]}" -gt 0 ]; then
-    printf 'Installing apt packages: %s\n' "${_missing_packages[*]}"
+    log_step "Installing apt packages: ${_missing_packages[*]}"
     sudo apt install -y "${_missing_packages[@]}"
   fi
 fi
 if ! is_running_in_ci; then
-  printf '%s\n' 'Install jj-cli'
-  printf 'Running command: %s\n' 'PATH=$PATH:~/.cargo/bin cargo binstall -y --strategies crate-meta-data jj-cli'
+  log_step 'Install jj-cli'
+  log_step 'Running command: PATH=$PATH:~/.cargo/bin cargo binstall -y --strategies crate-meta-data jj-cli'
   zsh -c 'PATH=$PATH:~/.cargo/bin cargo binstall -y --strategies crate-meta-data jj-cli'
 fi
 if ! is_running_in_ci; then
-  printf '%s\n' 'Install pyenv'
-  printf 'Running command: %s\n' 'curl https://pyenv.run | bash || true'
+  log_step 'Install pyenv'
+  log_step 'Running command: curl https://pyenv.run | bash || true'
   zsh -c 'curl https://pyenv.run | bash || true'
 fi
 
 # Subconfig: linux/personal.yaml
-printf '%s\n' 'Applying subconfig linux/personal.yaml'
+log_file linux/personal.yaml
 if ! is_running_in_ci; then
-  printf 'Running command: %s\n' 'if [[ $(command -v rustup) -ne 0 ]]; then
+  log_step 'Running command: if [[ $(command -v rustup) -ne 0 ]]; then
     curl --proto '\''=https'\'' --tlsv1.2 -sSf https://sh.rustup.rs | sh
   fi
   '
@@ -95,7 +112,7 @@ if ! is_running_in_ci; then
   '
 fi
 if ! is_running_in_ci; then
-  printf 'Running command: %s\n' ./docker-install.sh
+  log_step 'Running command: ./docker-install.sh'
   zsh -c ./docker-install.sh
 fi
 if ! is_running_in_ci; then
@@ -105,198 +122,198 @@ if ! is_running_in_ci; then
     printf '%s\n' "$_installed_packages" | grep -qxF -- "$_pkg" || _missing_packages+=("$_pkg")
   done
   if [ "${#_missing_packages[@]}" -gt 0 ]; then
-    printf 'Installing apt packages: %s\n' "${_missing_packages[*]}"
+    log_step "Installing apt packages: ${_missing_packages[*]}"
     sudo apt install -y "${_missing_packages[@]}"
   fi
 fi
 if ! is_running_in_ci; then
-  printf 'Running command: %s\n' 'sudo systemctl enable --now docker.service docker.socket containerd.service'
+  log_step 'Running command: sudo systemctl enable --now docker.service docker.socket containerd.service'
   zsh -c 'sudo systemctl enable --now docker.service docker.socket containerd.service'
 fi
 if ! is_running_in_ci; then
-  printf 'Running command: %s\n' 'sudo systemctl start --now docker.service docker.socket containerd.service'
+  log_step 'Running command: sudo systemctl start --now docker.service docker.socket containerd.service'
   zsh -c 'sudo systemctl start --now docker.service docker.socket containerd.service'
 fi
 if ! is_running_in_ci; then
-  printf 'Running command: %s\n' 'sudo groupadd docker || echo "docker group already exists"'
+  log_step 'Running command: sudo groupadd docker || echo "docker group already exists"'
   zsh -c 'sudo groupadd docker || echo "docker group already exists"'
 fi
 if ! is_running_in_ci; then
-  printf 'Running command: %s\n' 'sudo usermod -aG docker $(whoami)'
+  log_step 'Running command: sudo usermod -aG docker $(whoami)'
   zsh -c 'sudo usermod -aG docker $(whoami)'
 fi
 
 # Subconfig: zsh/base.yaml
-printf '%s\n' 'Applying subconfig zsh/base.yaml'
+log_file zsh/base.yaml
 cd ../zsh
 if [ ! -d "$HOME"/.oh-my-zsh/custom/plugins ]; then
-  printf '%s\n' 'Creating directory ~/.oh-my-zsh/custom/plugins'
+  log_step 'Creating directory ~/.oh-my-zsh/custom/plugins'
   mkdir -p "$HOME"/.oh-my-zsh/custom/plugins
 fi
 if [ ! -d "$HOME"/.oh-my-zsh/custom/themes ]; then
-  printf '%s\n' 'Creating directory ~/.oh-my-zsh/custom/themes'
+  log_step 'Creating directory ~/.oh-my-zsh/custom/themes'
   mkdir -p "$HOME"/.oh-my-zsh/custom/themes
 fi
-printf '%s\n' 'Cloning alias-tips for oh-my-zsh'
-printf 'Running command: %s\n' '[ -d ~/.oh-my-zsh/custom/plugins/alias-tips ] || git clone https://github.com/djui/alias-tips.git ~/.oh-my-zsh/custom/plugins/alias-tips'
+log_step 'Cloning alias-tips for oh-my-zsh'
+log_step 'Running command: [ -d ~/.oh-my-zsh/custom/plugins/alias-tips ] || git clone https://github.com/djui/alias-tips.git ~/.oh-my-zsh/custom/plugins/alias-tips'
 zsh -c '[ -d ~/.oh-my-zsh/custom/plugins/alias-tips ] || git clone https://github.com/djui/alias-tips.git ~/.oh-my-zsh/custom/plugins/alias-tips'
-printf '%s\n' 'Cloning p10k-jj-status for oh-my-zsh'
-printf 'Running command: %s\n' '[ -d ~/.oh-my-zsh/custom/plugins/p10k-jj-status ] || git clone https://github.com/xs5871/p10k-jj-status.git ~/.oh-my-zsh/custom/plugins/p10k-jj-status'
+log_step 'Cloning p10k-jj-status for oh-my-zsh'
+log_step 'Running command: [ -d ~/.oh-my-zsh/custom/plugins/p10k-jj-status ] || git clone https://github.com/xs5871/p10k-jj-status.git ~/.oh-my-zsh/custom/plugins/p10k-jj-status'
 zsh -c '[ -d ~/.oh-my-zsh/custom/plugins/p10k-jj-status ] || git clone https://github.com/xs5871/p10k-jj-status.git ~/.oh-my-zsh/custom/plugins/p10k-jj-status'
-printf '%s\n' 'Cloning the powerlevel10k theme for oh-my-zsh'
-printf 'Running command: %s\n' '[ -d ~/.oh-my-zsh/custom/themes/powerlevel10k ] || git clone --depth=1 https://github.com/romkatv/powerlevel10k.git ~/.oh-my-zsh/custom/themes/powerlevel10k'
+log_step 'Cloning the powerlevel10k theme for oh-my-zsh'
+log_step 'Running command: [ -d ~/.oh-my-zsh/custom/themes/powerlevel10k ] || git clone --depth=1 https://github.com/romkatv/powerlevel10k.git ~/.oh-my-zsh/custom/themes/powerlevel10k'
 zsh -c '[ -d ~/.oh-my-zsh/custom/themes/powerlevel10k ] || git clone --depth=1 https://github.com/romkatv/powerlevel10k.git ~/.oh-my-zsh/custom/themes/powerlevel10k'
 [ -e "$PWD"/custom/plugins/_bazel ] || { printf 'Target %s does not exist\n' "$PWD"/custom/plugins/_bazel >&2; exit 1; }
-if [ ! -L "$HOME"/.oh-my-zsh/custom/plugins/_bazel ] || [ "$(readlink "$HOME"/.oh-my-zsh/custom/plugins/_bazel)" != "$PWD"/custom/plugins/_bazel ]; then
-  mkdir -p "$HOME"/.oh-my-zsh/custom/plugins
-  rm -rf "$HOME"/.oh-my-zsh/custom/plugins/_bazel
-  printf '%s\n' 'Creating symlink ~/.oh-my-zsh/custom/plugins/_bazel -> custom/plugins/_bazel'
-  ln -s "$PWD"/custom/plugins/_bazel "$HOME"/.oh-my-zsh/custom/plugins/_bazel
+if [ ! -L "$HOME"/.oh-my-zsh/custom/plugins/_bazel ] || [ "$(readlink -- "$HOME"/.oh-my-zsh/custom/plugins/_bazel)" != "$PWD"/custom/plugins/_bazel ]; then
+  mkdir -p -- "$HOME"/.oh-my-zsh/custom/plugins
+  rm -rf -- "$HOME"/.oh-my-zsh/custom/plugins/_bazel
+  log_step 'Creating symlink ~/.oh-my-zsh/custom/plugins/_bazel -> custom/plugins/_bazel'
+  ln -s -- "$PWD"/custom/plugins/_bazel "$HOME"/.oh-my-zsh/custom/plugins/_bazel
 fi
 [ -e "$PWD"/zshrc ] || { printf 'Target %s does not exist\n' "$PWD"/zshrc >&2; exit 1; }
-if [ ! -L "$HOME"/.zshrc ] || [ "$(readlink "$HOME"/.zshrc)" != "$PWD"/zshrc ]; then
-  mkdir -p "$HOME"
-  rm -rf "$HOME"/.zshrc
-  printf '%s\n' 'Creating symlink ~/.zshrc -> zshrc'
-  ln -s "$PWD"/zshrc "$HOME"/.zshrc
+if [ ! -L "$HOME"/.zshrc ] || [ "$(readlink -- "$HOME"/.zshrc)" != "$PWD"/zshrc ]; then
+  mkdir -p -- "$HOME"
+  rm -rf -- "$HOME"/.zshrc
+  log_step 'Creating symlink ~/.zshrc -> zshrc'
+  ln -s -- "$PWD"/zshrc "$HOME"/.zshrc
 fi
 [ -e "$PWD"/zshenv ] || { printf 'Target %s does not exist\n' "$PWD"/zshenv >&2; exit 1; }
-if [ ! -L "$HOME"/.zshenv ] || [ "$(readlink "$HOME"/.zshenv)" != "$PWD"/zshenv ]; then
-  mkdir -p "$HOME"
-  rm -rf "$HOME"/.zshenv
-  printf '%s\n' 'Creating symlink ~/.zshenv -> zshenv'
-  ln -s "$PWD"/zshenv "$HOME"/.zshenv
+if [ ! -L "$HOME"/.zshenv ] || [ "$(readlink -- "$HOME"/.zshenv)" != "$PWD"/zshenv ]; then
+  mkdir -p -- "$HOME"
+  rm -rf -- "$HOME"/.zshenv
+  log_step 'Creating symlink ~/.zshenv -> zshenv'
+  ln -s -- "$PWD"/zshenv "$HOME"/.zshenv
 fi
 [ -e "$PWD"/zshrc-imports/aliases ] || { printf 'Target %s does not exist\n' "$PWD"/zshrc-imports/aliases >&2; exit 1; }
-if [ ! -L "$HOME"/.zshrc-imports/.aliases ] || [ "$(readlink "$HOME"/.zshrc-imports/.aliases)" != "$PWD"/zshrc-imports/aliases ]; then
-  mkdir -p "$HOME"/.zshrc-imports
-  rm -rf "$HOME"/.zshrc-imports/.aliases
-  printf '%s\n' 'Creating symlink ~/.zshrc-imports/.aliases -> zshrc-imports/aliases'
-  ln -s "$PWD"/zshrc-imports/aliases "$HOME"/.zshrc-imports/.aliases
+if [ ! -L "$HOME"/.zshrc-imports/.aliases ] || [ "$(readlink -- "$HOME"/.zshrc-imports/.aliases)" != "$PWD"/zshrc-imports/aliases ]; then
+  mkdir -p -- "$HOME"/.zshrc-imports
+  rm -rf -- "$HOME"/.zshrc-imports/.aliases
+  log_step 'Creating symlink ~/.zshrc-imports/.aliases -> zshrc-imports/aliases'
+  ln -s -- "$PWD"/zshrc-imports/aliases "$HOME"/.zshrc-imports/.aliases
 fi
 [ -e "$PWD"/p10k.zsh ] || { printf 'Target %s does not exist\n' "$PWD"/p10k.zsh >&2; exit 1; }
-if [ ! -L "$HOME"/.p10k.zsh ] || [ "$(readlink "$HOME"/.p10k.zsh)" != "$PWD"/p10k.zsh ]; then
-  mkdir -p "$HOME"
-  rm -rf "$HOME"/.p10k.zsh
-  printf '%s\n' 'Creating symlink ~/.p10k.zsh -> p10k.zsh'
-  ln -s "$PWD"/p10k.zsh "$HOME"/.p10k.zsh
+if [ ! -L "$HOME"/.p10k.zsh ] || [ "$(readlink -- "$HOME"/.p10k.zsh)" != "$PWD"/p10k.zsh ]; then
+  mkdir -p -- "$HOME"
+  rm -rf -- "$HOME"/.p10k.zsh
+  log_step 'Creating symlink ~/.p10k.zsh -> p10k.zsh'
+  ln -s -- "$PWD"/p10k.zsh "$HOME"/.p10k.zsh
 fi
 
 # Subconfig: zsh/linux.yaml
-printf '%s\n' 'Applying subconfig zsh/linux.yaml'
+log_file zsh/linux.yaml
 [ -e "$PWD"/zshrc-imports/zshrc-linux ] || { printf 'Target %s does not exist\n' "$PWD"/zshrc-imports/zshrc-linux >&2; exit 1; }
-if [ ! -L "$HOME"/.zshrc-imports/.zshrc-linux ] || [ "$(readlink "$HOME"/.zshrc-imports/.zshrc-linux)" != "$PWD"/zshrc-imports/zshrc-linux ]; then
-  mkdir -p "$HOME"/.zshrc-imports
-  rm -rf "$HOME"/.zshrc-imports/.zshrc-linux
-  printf '%s\n' 'Creating symlink ~/.zshrc-imports/.zshrc-linux -> zshrc-imports/zshrc-linux'
-  ln -s "$PWD"/zshrc-imports/zshrc-linux "$HOME"/.zshrc-imports/.zshrc-linux
+if [ ! -L "$HOME"/.zshrc-imports/.zshrc-linux ] || [ "$(readlink -- "$HOME"/.zshrc-imports/.zshrc-linux)" != "$PWD"/zshrc-imports/zshrc-linux ]; then
+  mkdir -p -- "$HOME"/.zshrc-imports
+  rm -rf -- "$HOME"/.zshrc-imports/.zshrc-linux
+  log_step 'Creating symlink ~/.zshrc-imports/.zshrc-linux -> zshrc-imports/zshrc-linux'
+  ln -s -- "$PWD"/zshrc-imports/zshrc-linux "$HOME"/.zshrc-imports/.zshrc-linux
 fi
 [ -e "$PWD"/zshrc-imports/aliases-linux ] || { printf 'Target %s does not exist\n' "$PWD"/zshrc-imports/aliases-linux >&2; exit 1; }
-if [ ! -L "$HOME"/.zshrc-imports/.aliases-linux ] || [ "$(readlink "$HOME"/.zshrc-imports/.aliases-linux)" != "$PWD"/zshrc-imports/aliases-linux ]; then
-  mkdir -p "$HOME"/.zshrc-imports
-  rm -rf "$HOME"/.zshrc-imports/.aliases-linux
-  printf '%s\n' 'Creating symlink ~/.zshrc-imports/.aliases-linux -> zshrc-imports/aliases-linux'
-  ln -s "$PWD"/zshrc-imports/aliases-linux "$HOME"/.zshrc-imports/.aliases-linux
+if [ ! -L "$HOME"/.zshrc-imports/.aliases-linux ] || [ "$(readlink -- "$HOME"/.zshrc-imports/.aliases-linux)" != "$PWD"/zshrc-imports/aliases-linux ]; then
+  mkdir -p -- "$HOME"/.zshrc-imports
+  rm -rf -- "$HOME"/.zshrc-imports/.aliases-linux
+  log_step 'Creating symlink ~/.zshrc-imports/.aliases-linux -> zshrc-imports/aliases-linux'
+  ln -s -- "$PWD"/zshrc-imports/aliases-linux "$HOME"/.zshrc-imports/.aliases-linux
 fi
 [ -e "$PWD"/zshrc-imports/plugins/linux ] || { printf 'Target %s does not exist\n' "$PWD"/zshrc-imports/plugins/linux >&2; exit 1; }
-if [ ! -L "$HOME"/.zshrc-imports/plugins/linux ] || [ "$(readlink "$HOME"/.zshrc-imports/plugins/linux)" != "$PWD"/zshrc-imports/plugins/linux ]; then
-  mkdir -p "$HOME"/.zshrc-imports/plugins
-  rm -rf "$HOME"/.zshrc-imports/plugins/linux
-  printf '%s\n' 'Creating symlink ~/.zshrc-imports/plugins/linux -> zshrc-imports/plugins/linux'
-  ln -s "$PWD"/zshrc-imports/plugins/linux "$HOME"/.zshrc-imports/plugins/linux
+if [ ! -L "$HOME"/.zshrc-imports/plugins/linux ] || [ "$(readlink -- "$HOME"/.zshrc-imports/plugins/linux)" != "$PWD"/zshrc-imports/plugins/linux ]; then
+  mkdir -p -- "$HOME"/.zshrc-imports/plugins
+  rm -rf -- "$HOME"/.zshrc-imports/plugins/linux
+  log_step 'Creating symlink ~/.zshrc-imports/plugins/linux -> zshrc-imports/plugins/linux'
+  ln -s -- "$PWD"/zshrc-imports/plugins/linux "$HOME"/.zshrc-imports/plugins/linux
 fi
 
 # Subconfig: zsh/docker.yaml
-printf '%s\n' 'Applying subconfig zsh/docker.yaml'
+log_file zsh/docker.yaml
 [ -e "$PWD"/zshrc-imports/plugins/docker ] || { printf 'Target %s does not exist\n' "$PWD"/zshrc-imports/plugins/docker >&2; exit 1; }
-if [ ! -L "$HOME"/.zshrc-imports/plugins/docker ] || [ "$(readlink "$HOME"/.zshrc-imports/plugins/docker)" != "$PWD"/zshrc-imports/plugins/docker ]; then
-  mkdir -p "$HOME"/.zshrc-imports/plugins
-  rm -rf "$HOME"/.zshrc-imports/plugins/docker
-  printf '%s\n' 'Creating symlink ~/.zshrc-imports/plugins/docker -> zshrc-imports/plugins/docker'
-  ln -s "$PWD"/zshrc-imports/plugins/docker "$HOME"/.zshrc-imports/plugins/docker
+if [ ! -L "$HOME"/.zshrc-imports/plugins/docker ] || [ "$(readlink -- "$HOME"/.zshrc-imports/plugins/docker)" != "$PWD"/zshrc-imports/plugins/docker ]; then
+  mkdir -p -- "$HOME"/.zshrc-imports/plugins
+  rm -rf -- "$HOME"/.zshrc-imports/plugins/docker
+  log_step 'Creating symlink ~/.zshrc-imports/plugins/docker -> zshrc-imports/plugins/docker'
+  ln -s -- "$PWD"/zshrc-imports/plugins/docker "$HOME"/.zshrc-imports/plugins/docker
 fi
 
 # Subconfig: git/personal.yaml
-printf '%s\n' 'Applying subconfig git/personal.yaml'
+log_file git/personal.yaml
 cd ../git
 [ -e "$PWD"/gitconfig-personal ] || { printf 'Target %s does not exist\n' "$PWD"/gitconfig-personal >&2; exit 1; }
-if [ ! -L "$HOME"/.gitconfig ] || [ "$(readlink "$HOME"/.gitconfig)" != "$PWD"/gitconfig-personal ]; then
-  rm -rf "$HOME"/.gitconfig
-  printf '%s\n' 'Creating symlink ~/.gitconfig -> gitconfig-personal'
-  ln -s "$PWD"/gitconfig-personal "$HOME"/.gitconfig
+if [ ! -L "$HOME"/.gitconfig ] || [ "$(readlink -- "$HOME"/.gitconfig)" != "$PWD"/gitconfig-personal ]; then
+  rm -rf -- "$HOME"/.gitconfig
+  log_step 'Creating symlink ~/.gitconfig -> gitconfig-personal'
+  ln -s -- "$PWD"/gitconfig-personal "$HOME"/.gitconfig
 fi
 [ -e "$PWD"/gitignore_global ] || { printf 'Target %s does not exist\n' "$PWD"/gitignore_global >&2; exit 1; }
-if [ ! -L "$HOME"/.gitignore_global ] || [ "$(readlink "$HOME"/.gitignore_global)" != "$PWD"/gitignore_global ]; then
-  rm -rf "$HOME"/.gitignore_global
-  printf '%s\n' 'Creating symlink ~/.gitignore_global -> gitignore_global'
-  ln -s "$PWD"/gitignore_global "$HOME"/.gitignore_global
+if [ ! -L "$HOME"/.gitignore_global ] || [ "$(readlink -- "$HOME"/.gitignore_global)" != "$PWD"/gitignore_global ]; then
+  rm -rf -- "$HOME"/.gitignore_global
+  log_step 'Creating symlink ~/.gitignore_global -> gitignore_global'
+  ln -s -- "$PWD"/gitignore_global "$HOME"/.gitignore_global
 fi
 [ -e "$PWD"/commit-template.txt ] || { printf 'Target %s does not exist\n' "$PWD"/commit-template.txt >&2; exit 1; }
-if [ ! -L "$HOME"/.commit-template.txt ] || [ "$(readlink "$HOME"/.commit-template.txt)" != "$PWD"/commit-template.txt ]; then
-  rm -rf "$HOME"/.commit-template.txt
-  printf '%s\n' 'Creating symlink ~/.commit-template.txt -> commit-template.txt'
-  ln -s "$PWD"/commit-template.txt "$HOME"/.commit-template.txt
+if [ ! -L "$HOME"/.commit-template.txt ] || [ "$(readlink -- "$HOME"/.commit-template.txt)" != "$PWD"/commit-template.txt ]; then
+  rm -rf -- "$HOME"/.commit-template.txt
+  log_step 'Creating symlink ~/.commit-template.txt -> commit-template.txt'
+  ln -s -- "$PWD"/commit-template.txt "$HOME"/.commit-template.txt
 fi
 
 # Subconfig: jj/jj.yaml
-printf '%s\n' 'Applying subconfig jj/jj.yaml'
+log_file jj/jj.yaml
 cd ../jj
 if [ ! -d "$HOME"/.config/jj ]; then
-  printf '%s\n' 'Creating directory ~/.config/jj'
+  log_step 'Creating directory ~/.config/jj'
   mkdir -p "$HOME"/.config/jj
 fi
 [ -e "$PWD"/config.toml ] || { printf 'Target %s does not exist\n' "$PWD"/config.toml >&2; exit 1; }
-if [ ! -L "$HOME"/.config/jj/config.toml ] || [ "$(readlink "$HOME"/.config/jj/config.toml)" != "$PWD"/config.toml ]; then
-  rm -rf "$HOME"/.config/jj/config.toml
-  printf '%s\n' 'Creating symlink ~/.config/jj/config.toml -> config.toml'
-  ln -s "$PWD"/config.toml "$HOME"/.config/jj/config.toml
+if [ ! -L "$HOME"/.config/jj/config.toml ] || [ "$(readlink -- "$HOME"/.config/jj/config.toml)" != "$PWD"/config.toml ]; then
+  rm -rf -- "$HOME"/.config/jj/config.toml
+  log_step 'Creating symlink ~/.config/jj/config.toml -> config.toml'
+  ln -s -- "$PWD"/config.toml "$HOME"/.config/jj/config.toml
 fi
 
 # Subconfig: tmux/tmux.yaml
-printf '%s\n' 'Applying subconfig tmux/tmux.yaml'
+log_file tmux/tmux.yaml
 cd ../tmux
 if [ ! -d "$HOME"/.tmux/plugins ]; then
-  printf '%s\n' 'Creating directory ~/.tmux/plugins'
+  log_step 'Creating directory ~/.tmux/plugins'
   mkdir -p "$HOME"/.tmux/plugins
 fi
 [ -e "$PWD"/tmux.conf ] || { printf 'Target %s does not exist\n' "$PWD"/tmux.conf >&2; exit 1; }
-if [ ! -L "$HOME"/.tmux.conf ] || [ "$(readlink "$HOME"/.tmux.conf)" != "$PWD"/tmux.conf ]; then
-  mkdir -p "$HOME"
-  rm -rf "$HOME"/.tmux.conf
-  printf '%s\n' 'Creating symlink ~/.tmux.conf -> tmux.conf'
-  ln -s "$PWD"/tmux.conf "$HOME"/.tmux.conf
+if [ ! -L "$HOME"/.tmux.conf ] || [ "$(readlink -- "$HOME"/.tmux.conf)" != "$PWD"/tmux.conf ]; then
+  mkdir -p -- "$HOME"
+  rm -rf -- "$HOME"/.tmux.conf
+  log_step 'Creating symlink ~/.tmux.conf -> tmux.conf'
+  ln -s -- "$PWD"/tmux.conf "$HOME"/.tmux.conf
 fi
-printf '%s\n' 'Cloning tpm, tmux plugin manager'
-printf 'Running command: %s\n' '[ -d ~/.tmux/plugins/tpm ] || git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm'
+log_step 'Cloning tpm, tmux plugin manager'
+log_step 'Running command: [ -d ~/.tmux/plugins/tpm ] || git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm'
 zsh -c '[ -d ~/.tmux/plugins/tpm ] || git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm'
 
 # Subconfig: vim/vim.yaml
-printf '%s\n' 'Applying subconfig vim/vim.yaml'
+log_file vim/vim.yaml
 cd ../vim
 if [ ! -d "$HOME"/.vim/bundle ]; then
-  printf '%s\n' 'Creating directory ~/.vim/bundle'
+  log_step 'Creating directory ~/.vim/bundle'
   mkdir -p "$HOME"/.vim/bundle
 fi
 [ -e "$PWD"/vimrc ] || { printf 'Target %s does not exist\n' "$PWD"/vimrc >&2; exit 1; }
-if [ ! -L "$HOME"/.vimrc ] || [ "$(readlink "$HOME"/.vimrc)" != "$PWD"/vimrc ]; then
-  mkdir -p "$HOME"
-  rm -rf "$HOME"/.vimrc
-  printf '%s\n' 'Creating symlink ~/.vimrc -> vimrc'
-  ln -s "$PWD"/vimrc "$HOME"/.vimrc
+if [ ! -L "$HOME"/.vimrc ] || [ "$(readlink -- "$HOME"/.vimrc)" != "$PWD"/vimrc ]; then
+  mkdir -p -- "$HOME"
+  rm -rf -- "$HOME"/.vimrc
+  log_step 'Creating symlink ~/.vimrc -> vimrc'
+  ln -s -- "$PWD"/vimrc "$HOME"/.vimrc
 fi
 [ -e "$PWD"/after/ftplugin ] || { printf 'Target %s does not exist\n' "$PWD"/after/ftplugin >&2; exit 1; }
-if [ ! -L "$HOME"/.vim/after/ftplugin ] || [ "$(readlink "$HOME"/.vim/after/ftplugin)" != "$PWD"/after/ftplugin ]; then
-  mkdir -p "$HOME"/.vim/after
-  rm -rf "$HOME"/.vim/after/ftplugin
-  printf '%s\n' 'Creating symlink ~/.vim/after/ftplugin -> after/ftplugin'
-  ln -s "$PWD"/after/ftplugin "$HOME"/.vim/after/ftplugin
+if [ ! -L "$HOME"/.vim/after/ftplugin ] || [ "$(readlink -- "$HOME"/.vim/after/ftplugin)" != "$PWD"/after/ftplugin ]; then
+  mkdir -p -- "$HOME"/.vim/after
+  rm -rf -- "$HOME"/.vim/after/ftplugin
+  log_step 'Creating symlink ~/.vim/after/ftplugin -> after/ftplugin'
+  ln -s -- "$PWD"/after/ftplugin "$HOME"/.vim/after/ftplugin
 fi
-printf '%s\n' 'Cloning Vundle for Vim plugin management'
-printf 'Running command: %s\n' '[ -d ~/.vim/bundle/Vundle.vim ] || git clone https://github.com/VundleVim/Vundle.vim.git ~/.vim/bundle/Vundle.vim'
+log_step 'Cloning Vundle for Vim plugin management'
+log_step 'Running command: [ -d ~/.vim/bundle/Vundle.vim ] || git clone https://github.com/VundleVim/Vundle.vim.git ~/.vim/bundle/Vundle.vim'
 zsh -c '[ -d ~/.vim/bundle/Vundle.vim ] || git clone https://github.com/VundleVim/Vundle.vim.git ~/.vim/bundle/Vundle.vim'
-printf '%s\n' 'Cloning Buffer bye plugin for Vim'
-printf 'Running command: %s\n' '[ -d ~/.vim/bundle/bbye ] || git clone https://github.com/moll/vim-bbye.git ~/.vim/bundle/bbye'
+log_step 'Cloning Buffer bye plugin for Vim'
+log_step 'Running command: [ -d ~/.vim/bundle/bbye ] || git clone https://github.com/moll/vim-bbye.git ~/.vim/bundle/bbye'
 zsh -c '[ -d ~/.vim/bundle/bbye ] || git clone https://github.com/moll/vim-bbye.git ~/.vim/bundle/bbye'
-printf '%s\n' 'Running Vim plugin installation'
-printf 'Running command: %s\n' '(vim -s install.vimscript || vim -s install.vimscript || echo "I give up, scripting vim installs is a pain in the ass.")'
+log_step 'Running Vim plugin installation'
+log_step 'Running command: (vim -s install.vimscript || vim -s install.vimscript || echo "I give up, scripting vim installs is a pain in the ass.")'
 zsh -c '(vim -s install.vimscript || vim -s install.vimscript || echo "I give up, scripting vim installs is a pain in the ass.")'
