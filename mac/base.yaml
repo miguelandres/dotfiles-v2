@@ -66,8 +66,6 @@ steps:
         - python3
         - pyenv
         - pipx
-        - rbenv
-        - ruby
         - typescript
         - uv
         # Linters
