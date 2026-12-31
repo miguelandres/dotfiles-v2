@@ -39,6 +39,13 @@ jobs:
           chmod +x /tmp/dotfiles
           /tmp/dotfiles --version
 
+      - name: Install zsh
+        run: |
+          if ! command -v zsh >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y zsh
+          fi
+
       - name: Generate and verify shell scripts
         run: |
           configs="linux mac-personal-migue mac-personal-mati mac-work"
@@ -57,10 +64,7 @@ jobs:
               fi
             done
 
-            sh -n "${config}.sh"
-            if command -v zsh >/dev/null 2>&1; then
-              zsh -n "${config}.sh"
-            fi
+            zsh -n "${config}.sh"
           done
 
       - name: Commit and push generated scripts
