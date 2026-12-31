@@ -106,7 +106,6 @@ steps:
         - google-chrome
         - font-meslo-lg-nerd-font
         - ghostty
-        - iterm2
         # Typesetting
         - font-roboto
         - font-roboto-condensed
@@ -121,7 +120,7 @@ steps:
   - exec:
       - cmd: ./terminal_config.sh
         skip_in_ci: true
-        description: Configuring iTerm2 and Terminal Preferences
+        description: Configuring Terminal Preferences
   - brew:
       # This is a separate brew directive so it can be skipped in CI.
       # Some of these formulae and casks either take too long to install or just

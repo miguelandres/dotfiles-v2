@@ -78,7 +78,7 @@ dockutil --add "/Applications/WhatsApp.app" --no-restart
 dockutil --add "/System/Applications/Messages.app" --no-restart
 dockutil --add "/System/Applications/Mail.app" --no-restart
 dockutil --add "/System/Applications/Calendar.app" --no-restart
-dockutil --add "/Applications/iTerm.app" --no-restart
+dockutil --add "/Applications/Ghostty.app" --no-restart
 dockutil --add "/Applications/Antigravity.app" --no-restart
 dockutil --add "/Applications/Parcel.app" --no-restart
 dockutil --add "/System/Applications/Music.app" --no-restart

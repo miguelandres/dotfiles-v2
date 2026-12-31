@@ -29,7 +29,7 @@ source <(ng completion script)
 # Load jj autocompletions
 source <(COMPLETE=zsh jj)
 
-# Zsh keybindings for macOS (Terminal.app, iTerm2, etc.)
+# Zsh keybindings for macOS (Terminal.app, Ghostty, etc.)
 # --------------------------------------------------------
 
 # 1. Option / Ctrl + Left/Right Arrow keys -> Move cursor word-by-word

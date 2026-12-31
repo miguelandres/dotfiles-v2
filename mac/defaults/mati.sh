@@ -60,7 +60,7 @@ dockutil --add "/System/Applications/Mail.app" --no-restart
 dockutil --add "/System/Applications/Facetime.app" --no-restart
 dockutil --add "/System/Applications/Calendar.app" --no-restart
 dockutil --add "/System/Applications/Contacts.app" --no-restart
-dockutil --add "/Applications/iTerm.app" --no-restart
+dockutil --add "/Applications/Ghostty.app" --no-restart
 dockutil --add "/System/Applications/Music.app" --no-restart
 dockutil --add "/System/Applications/App Store.app" --no-restart
 dockutil --add "/System/Applications/System Settings.app" --no-restart
