@@ -12,6 +12,8 @@ steps:
   - exec:
       - cmd: "[ -d ~/.oh-my-zsh/custom/plugins/alias-tips ] || git clone https://github.com/djui/alias-tips.git ~/.oh-my-zsh/custom/plugins/alias-tips"
         description: Cloning alias-tips for oh-my-zsh
+      - cmd: "[ -d ~/.oh-my-zsh/custom/plugins/p10k-jj-status ] || git clone https://github.com/xs5871/p10k-jj-status.git ~/.oh-my-zsh/custom/plugins/p10k-jj-status"
+        description: Cloning p10k-jj-status for oh-my-zsh
       - cmd: "[ -d ~/.oh-my-zsh/custom/themes/powerlevel10k ] || git clone --depth=1 https://github.com/romkatv/powerlevel10k.git ~/.oh-my-zsh/custom/themes/powerlevel10k"
         description: Cloning the powerlevel10k theme for oh-my-zsh
   - link:

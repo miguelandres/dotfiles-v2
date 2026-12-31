@@ -4,3 +4,6 @@ email = "miguelandres@users.noreply.github.com"
 
 [git]
 push-bookmark-prefix = "miguely-"
+
+[template-aliases]
+'format_short_change_id_with_hidden_and_divergent_info(commit)' = 'format_short_change_id_with_change_offset(commit)'
