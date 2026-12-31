@@ -25,7 +25,6 @@ steps:
       - nvim/nvim.yaml
   - brew:
       formula:
-        - jenv
         - maven
         - grpcurl
         - mysql-client
